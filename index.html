@@ -27,9 +27,9 @@
     <details><summary>How to use</summary><ol>
       <li>Enable a Hindi Unicode keyboard (for example, Hindi phonetic/ transliteration).</li>
       <li>Type a complete word in the editor. It remains Unicode while you type.</li>
-      <li>Every 10 seconds, all remaining Unicode text in the document converts to DevLys 010. Space and Enter are not required.</li>
+      <li>Every 10 seconds, the whole document is reconverted to DevLys 010, except the Unicode word currently being typed. Space and Enter are not required.</li>
       <li>Use Copy DevLys or Download .txt for the legacy-encoded output.</li>
-      <li>Pasted Unicode text is converted on the next 10-second conversion pass. The document stores legacy DevLys characters after conversion.</li>
+      <li>Pasted Unicode text is converted on the next 10-second pass, except the word currently containing the caret. Already-converted text is also reconverted on each pass.</li>
     </ol><p>For best compatibility, open the downloaded text in an application configured to use DevLys 010.</p></details>
     <p class="footnote">Conversion rules are adapted from the RajKaj Converter. This editor does not change your original converter.</p>
   </main>

@@ -1,4 +1,4 @@
-const CACHE = 'rajkaj-live-editor-v3';
+const CACHE = 'rajkaj-live-editor-v4';
 const FILES = ['./', './index.html', './editor.css', './editor.js', './converter-engine.js', './manifest.json', './DevLys010.woff2', './DevLys010.woff'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).catch(() => {})));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))));

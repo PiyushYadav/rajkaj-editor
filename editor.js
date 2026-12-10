@@ -8,43 +8,72 @@
   const say = message => { status.textContent = message; };
   const textOf = () => editor.innerText.replace(/\r/g, '');
   const updateCount = () => { count.textContent = `${textOf().length.toLocaleString()} characters`; };
-  const makeLegacy = value => {
+
+  function makeLegacy(value) {
     const span = document.createElement('span');
     span.className = 'devlys';
     span.textContent = unicodeToDevlys(value);
     return span;
-  };
+  }
 
-  // Convert every remaining Unicode text node, not just the word near the caret.
-  // Existing .devlys spans are already encoded and are deliberately skipped.
-  function convertPendingNodes() {
+  // Find the Unicode word currently being edited at the caret. That one word
+  // stays Unicode until the user moves away from it or completes it.
+  function getActiveWord() {
     const selection = window.getSelection();
-    const caretNode = selection && selection.rangeCount && selection.isCollapsed
-      ? selection.getRangeAt(0).startContainer : null;
-    let caretReplacement = null;
-    let converted = 0;
+    if (!selection || !selection.isCollapsed || !selection.rangeCount) return null;
+    const range = selection.getRangeAt(0);
+    const node = range.startContainer;
+    if (node.nodeType !== Node.TEXT_NODE || !node.data || node.parentElement?.closest('.devlys')) return null;
 
+    const offset = Math.max(0, Math.min(range.startOffset, node.data.length));
+    const isWordChar = char => /[\p{L}\p{M}\p{N}_]/u.test(char);
+    let start = offset;
+    let end = offset;
+
+    while (start > 0) {
+      const prevChars = Array.from(node.data.slice(0, start));
+      const prev = prevChars[prevChars.length - 1];
+      if (!prev || !isWordChar(prev)) break;
+      start -= prev.length;
+    }
+    while (end < node.data.length) {
+      const next = String.fromCodePoint(node.data.codePointAt(end));
+      if (!isWordChar(next)) break;
+      end += next.length;
+    }
+
+    if (start === end) return null;
+    return { node, start, end, caretOffset: offset };
+  }
+
+  function convertAllExceptActiveWord() {
+    const active = getActiveWord();
     const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (node.data.length && !node.parentElement?.closest('.devlys')) nodes.push(node);
+      if (node.data.length) nodes.push(node);
     }
 
+    let converted = 0;
     for (const node of nodes) {
-      const span = makeLegacy(node.data);
-      node.parentNode.replaceChild(span, node);
-      converted++;
-      if (node === caretNode) caretReplacement = span;
-    }
+      if (!node.isConnected) continue;
 
-    // Keep typing position usable after the text node under the caret is replaced.
-    if (caretReplacement && selection) {
-      const range = document.createRange();
-      range.setStartAfter(caretReplacement);
-      range.collapse(true);
-      selection.removeAllRanges();
-      selection.addRange(range);
+      if (active && node === active.node) {
+        const prefix = node.data.slice(0, active.start);
+        const word = node.data.slice(active.start, active.end);
+        const suffix = node.data.slice(active.end);
+        const parent = node.parentNode;
+        // Keep the active text node itself so the caret remains in the word.
+        node.data = word;
+        if (prefix) parent.insertBefore(makeLegacy(prefix), node);
+        if (suffix) parent.insertBefore(makeLegacy(suffix), node.nextSibling);
+        if (prefix || suffix) converted++;
+      } else {
+        const parent = node.parentNode;
+        parent.replaceChild(makeLegacy(node.data), node);
+        converted++;
+      }
     }
 
     updateCount();
@@ -55,23 +84,22 @@
   editor.addEventListener('compositionend', () => { composing = false; updateCount(); });
   editor.addEventListener('input', updateCount);
 
-  // Native paste is retained. Any pasted Unicode text is converted on the next
-  // 10-second pass, together with all other unconverted Unicode text.
   document.getElementById('convertAll').addEventListener('click', () => {
-    const converted = convertPendingNodes();
-    say(converted ? 'All remaining text converted to DevLys 010.' : 'No Unicode text left to convert.');
+    if (composing) return say('Finish Hindi keyboard composition first.');
+    const converted = convertAllExceptActiveWord();
+    say(converted ? 'All text except the word being typed was converted.' : 'No other text to convert.');
     editor.focus();
   });
 
   document.getElementById('copyText').addEventListener('click', async () => {
-    convertPendingNodes();
+    if (!composing) convertAllExceptActiveWord();
     const value = textOf();
     try { await navigator.clipboard.writeText(value); say('DevLys text copied.'); }
     catch { say('Clipboard access unavailable. Select the text and copy manually.'); }
   });
 
   document.getElementById('downloadText').addEventListener('click', () => {
-    convertPendingNodes();
+    if (!composing) convertAllExceptActiveWord();
     const blob = new Blob([textOf()], {type:'text/plain;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'rajkaj-devlys-document.txt';
@@ -85,12 +113,12 @@
     }
   });
 
-  // Fixed cadence: every 10 seconds convert ALL Unicode text in the document.
-  // Skip a tick during active IME composition to avoid interrupting Hindi input.
+  // Fixed cadence: re-run Unicode -> DevLys conversion over all existing text,
+  // including text already inside .devlys spans, but protect the active word.
   setInterval(() => {
     if (composing) return;
-    const converted = convertPendingNodes();
-    if (converted) say('All text converted to DevLys 010.');
+    const converted = convertAllExceptActiveWord();
+    if (converted) say('Document reconverted; current word left in Unicode.');
   }, CONVERSION_INTERVAL);
 
   updateCount();
