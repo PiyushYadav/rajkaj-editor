@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#174a7e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="RajKaj Editor">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="editor.css">
+  <title>RajKaj Live DevLys Editor</title>
+</head>
+<body>
+  <header><div class="eyebrow">OFFLINE TYPING EDITOR</div><h1>RajKaj Live Editor</h1><p>Unicode Hindi typing → DevLys 010</p></header>
+  <main>
+    <section class="toolbar" aria-label="Editor actions">
+      <button id="newDoc" class="secondary">New</button>
+      <button id="copyText">Copy DevLys</button>
+      <button id="downloadText">Download .txt</button>
+      <button id="convertAll" class="secondary">Convert pending text</button>
+    </section>
+    <section class="paper-wrap">
+      <div class="paper-head"><strong>Document</strong><span id="count">0 characters</span></div>
+      <div id="editor" class="editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false" data-placeholder="यहाँ हिंदी में टाइप करना शुरू करें…&#10;हर 10 सेकंड में पूरा टेक्स्ट अपने आप DevLys 010 में बदल जाएगा।"></div>
+    </section>
+    <p id="status" role="status" aria-live="polite">Ready. Use a Unicode Hindi keyboard.</p>
+    <details><summary>How to use</summary><ol>
+      <li>Enable a Hindi Unicode keyboard (for example, Hindi phonetic/ transliteration).</li>
+      <li>Type a complete word in the editor. It remains Unicode while you type.</li>
+      <li>Every 10 seconds, all remaining Unicode text in the document converts to DevLys 010. Space and Enter are not required.</li>
+      <li>Use Copy DevLys or Download .txt for the legacy-encoded output.</li>
+      <li>Pasted Unicode text is converted on the next 10-second conversion pass. The document stores legacy DevLys characters after conversion.</li>
+    </ol><p>For best compatibility, open the downloaded text in an application configured to use DevLys 010.</p></details>
+    <p class="footnote">Conversion rules are adapted from the RajKaj Converter. This editor does not change your original converter.</p>
+  </main>
+  <script src="converter-engine.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>

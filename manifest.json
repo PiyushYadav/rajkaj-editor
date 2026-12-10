@@ -1,0 +1,9 @@
+{
+  "name": "RajKaj Live DevLys Editor",
+  "short_name": "RajKaj Editor",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf3f9",
+  "theme_color": "#174a7e"
+}
